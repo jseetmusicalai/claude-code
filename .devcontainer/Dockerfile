@@ -1,3 +1,8 @@
+# Build rtk from source targeting the same glibc as the runtime image
+FROM rust:1-bookworm AS rtk-builder
+RUN git clone --depth 1 https://github.com/rtk-ai/rtk.git /tmp/rtk && \
+    cd /tmp/rtk && cargo build --release
+
 FROM node:20
 
 ARG TZ
@@ -54,6 +59,9 @@ RUN ARCH=$(dpkg --print-architecture) && \
   sudo dpkg -i "git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb" && \
   rm "git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb"
 
+# Install rtk binary built in the builder stage
+COPY --from=rtk-builder /tmp/rtk/target/release/rtk /usr/local/bin/rtk
+
 # Set up non-root user
 USER node
 
@@ -80,6 +88,9 @@ RUN sh -c "$(wget -O- https://github.com/deluan/zsh-in-docker/releases/download/
 
 # Install Claude
 RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
+
+# Install CodeGraph MCP server
+RUN npm install -g @colbymchenry/codegraph
 
 
 # Copy and set up firewall script
