@@ -9,10 +9,7 @@
       "ZSH_IN_DOCKER_VERSION": "1.2.0"
     }
   },
-  "runArgs": [
-    "--cap-add=NET_ADMIN",
-    "--cap-add=NET_RAW"
-  ],
+  "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
   "customizations": {
     "vscode": {
       "extensions": [
@@ -36,22 +33,34 @@
           "zsh": {
             "path": "zsh"
           }
-        }
+        },
+        // If the PORTS panel misses listeners, try "output" instead of "process".
+        "remote.autoForwardPortsSource": "process"
       }
     }
   },
+  // "forwardPorts": [3000],
   "remoteUser": "node",
   "mounts": [
     "source=claude-code-bashhistory-${devcontainerId},target=/commandhistory,type=volume",
-    "source=claude-code-config-${devcontainerId},target=/home/node/.claude,type=volume"
+    "source=claude-code-config-${devcontainerId},target=/home/node/.claude,type=volume",
+    "source=claude-data,target=/home/node/.claude,type=volume"
   ],
   "containerEnv": {
     "NODE_OPTIONS": "--max-old-space-size=4096",
     "CLAUDE_CONFIG_DIR": "/home/node/.claude",
     "POWERLEVEL9K_DISABLE_GITSTATUS": "true"
   },
+  "portsAttributes": {
+    "3000": {
+      "label": "Next.js",
+      "onAutoForward": "silent"
+    }
+  },
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
   "workspaceFolder": "/workspace",
+  // "postCreateCommand": "npm install --no-save lightningcss-linux-arm64-gnu @tailwindcss/oxide-linux-arm64-gnu 2>/dev/null || true",
+  "postCreateCommand": "cd mai-cms-frontend && npm install --no-save lightningcss-linux-arm64-gnu @tailwindcss/oxide-linux-arm64-gnu && node -e \"const h=require('os').homedir(),p=h+'/.claude.json',fs=require('fs');const c=fs.existsSync(p)?JSON.parse(fs.readFileSync(p,'utf8')):{};c.mcpServers=c.mcpServers||{};c.mcpServers.codegraph={type:'stdio',command:'codegraph',args:['serve','--mcp']};fs.writeFileSync(p,JSON.stringify(c,null,2));\"",
   "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",
   "waitFor": "postStartCommand"
 }
